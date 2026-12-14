@@ -36,15 +36,18 @@ PowerShell session before starting the bot:
 
 ```powershell
 $env:GROQ_API_KEY = "your-groq-api-key"
-mvn -pl ebank-bot spring-boot:run
+mvn -f .\ebank-bot\pom.xml spring-boot:run
 ```
 
 The key is read from the environment and must not be committed to source
 control. Override `AI_MODEL`, `AI_BASE_URL`, `CUSTOMER_MCP_URL`, or
 `ACCOUNT_MCP_URL` in the environment when using a different compatible model
-provider or service address.
+provider or service address. Discord and Telegram integrations are disabled
+by default; enable either with `DISCORD_ENABLED=true` or
+`TELEGRAM_ENABLED=true` and provide its token through `DISCORD_TOKEN` or
+`TELEGRAM_TOKEN`.
 
-Chat endpoint: `GET http://localhost:8070/chat?query=Bonjour`
+Chat endpoint: `GET http://localhost:8058/chat?query=Bonjour`
 
 Gateway routes are discovered from Eureka and are available under
 `http://localhost:9999/{service-id}/...` (for example,
