@@ -10,11 +10,13 @@ import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 
 @Component
 @DiscordController
+@ConditionalOnProperty(name = "discord.enabled", havingValue = "true")
 public class DiscordBot {
     private EbankAIAgent ebankAIAgent;
 
