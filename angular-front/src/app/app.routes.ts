@@ -5,6 +5,7 @@ import {CreditNew} from './credits/credit-new';
 import {CreditMine} from './credits/credit-mine';
 import {AdvisorRequests} from './advisor/advisor-requests';
 import {AdvisorDashboard} from './advisor/advisor-dashboard';
+import {Notifications} from './notifications/notifications';
 import {Forbidden} from './forbidden';
 import {roleGuard} from './auth/role-guard';
 
@@ -13,6 +14,7 @@ export const routes: Routes = [
   {path : "bot", component : BotUi},
   {path : "credits/new", component : CreditNew, canActivate: [roleGuard], data: {role: 'CLIENT'}},
   {path : "credits/mine", component : CreditMine, canActivate: [roleGuard], data: {role: 'CLIENT'}},
+  {path : "notifications", component : Notifications, canActivate: [roleGuard], data: {role: 'CLIENT'}},
   {path : "advisor/requests", component : AdvisorRequests, canActivate: [roleGuard], data: {role: 'ADVISOR'}},
   {path : "advisor/dashboard", component : AdvisorDashboard, canActivate: [roleGuard], data: {role: 'ADVISOR'}},
   {path : "forbidden", component : Forbidden}

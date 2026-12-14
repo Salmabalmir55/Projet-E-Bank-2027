@@ -6,5 +6,9 @@
   "/CREDIT-SERVICE/**": {
     "target": "http://localhost:9999",
     "secure": false
+  },
+  "/NOTIFICATION-SERVICE/**": {
+    "target": "http://localhost:9999",
+    "secure": false
   }
 }
