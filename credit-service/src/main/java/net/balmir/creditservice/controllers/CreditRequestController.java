@@ -10,50 +10,47 @@ import net.balmir.creditservice.entities.Channel;
 import net.balmir.creditservice.entities.CreditStatus;
 import net.balmir.creditservice.service.CreditRequestService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 
 /**
- * API de depot et de consultation des demandes de credit.
- *
- * NOTE: l'identite du client (X-Customer-Id) et celle du conseiller (X-Advisor-Id)
- * sont lues provisoirement dans des en-tetes. Elles seront remplacees par
- * l'identite verifiee du jeton Keycloak, et les endpoints du conseiller seront
- * reserves au role conseiller, lors de la mise en place de la securite.
+ * API de depot, de consultation et de traitement des demandes de credit.
+ * L'identite vient du jeton Keycloak verifie: le sujet (sub) du jeton identifie le
+ * client, jamais une valeur envoyee par l'appelant. Les roles sont controles dans
+ * SecurityConfig.
  */
 @RestController
 @RequestMapping("/credits")
 @RequiredArgsConstructor
 public class CreditRequestController {
 
-    static final String CUSTOMER_HEADER = "X-Customer-Id";
-    static final String ADVISOR_HEADER = "X-Advisor-Id";
-
     private final CreditRequestService service;
 
     @PostMapping
     public ResponseEntity<CreditRequestView> submit(
-            @RequestHeader(CUSTOMER_HEADER) String customerId,
+            @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreditRequestCreate body) {
         CreditRequestView created = CreditRequestView.from(
-                service.submit(customerId, body.amount(), body.durationMonths(), Channel.ANGULAR));
+                service.submit(jwt.getSubject(), body.amount(), body.durationMonths(), Channel.ANGULAR));
         var location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{reference}").buildAndExpand(created.reference()).toUri();
         return ResponseEntity.created(location).body(created);
     }
 
     @GetMapping("/mine")
-    public List<CreditRequestView> mine(@RequestHeader(CUSTOMER_HEADER) String customerId) {
-        return service.findByCustomer(customerId).stream().map(CreditRequestView::from).toList();
+    public List<CreditRequestView> mine(@AuthenticationPrincipal Jwt jwt) {
+        return service.findByCustomer(jwt.getSubject()).stream().map(CreditRequestView::from).toList();
     }
 
     @GetMapping("/{reference}")
     public CreditRequestView get(
-            @RequestHeader(CUSTOMER_HEADER) String customerId,
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable String reference) {
-        return CreditRequestView.from(service.getOwned(reference, customerId));
+        return CreditRequestView.from(service.getOwned(reference, jwt.getSubject()));
     }
 
     // ---- Espace conseiller ----
@@ -65,10 +62,10 @@ public class CreditRequestController {
 
     @PostMapping("/{reference}/decision")
     public AdvisorCreditView decide(
-            @RequestHeader(ADVISOR_HEADER) String advisorId,
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable String reference,
             @Valid @RequestBody DecisionRequest body) {
         return AdvisorCreditView.from(
-                service.decide(reference, body.decision(), body.reason(), advisorId));
+                service.decide(reference, body.decision(), body.reason(), jwt.getClaimAsString("preferred_username")));
     }
 }

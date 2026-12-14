@@ -1,0 +1,65 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "displayName": "E-Bank",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      { "name": "CLIENT", "description": "Client de la banque: depose et suit ses demandes de credit" },
+      { "name": "ADVISOR", "description": "Conseiller: traite les demandes et consulte le tableau de bord" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-front",
+      "name": "E-Bank Angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "rootUrl": "http://localhost:4200",
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Acil",
+      "lastName": "Client",
+      "email": "client1@ebank.local",
+      "credentials": [{ "type": "password", "value": "client123", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "client2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Celia",
+      "lastName": "Client",
+      "email": "client2@ebank.local",
+      "credentials": [{ "type": "password", "value": "client123", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "conseiller1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Tasnim",
+      "lastName": "Conseiller",
+      "email": "conseiller1@ebank.local",
+      "credentials": [{ "type": "password", "value": "conseiller123", "temporary": false }],
+      "realmRoles": ["ADVISOR"]
+    }
+  ]
+}
