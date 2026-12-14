@@ -1,0 +1,49 @@
+<div class="container py-4" style="max-width: 560px">
+  <h2 class="mb-3">Nouvelle demande de crédit</h2>
+
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+
+  @switch (step()) {
+    @case ('form') {
+      <form [formGroup]="form" (ngSubmit)="review()">
+        <div class="mb-3">
+          <label class="form-label" for="amount">Montant souhaité</label>
+          <input id="amount" type="number" class="form-control" formControlName="amount" placeholder="ex. 25000">
+          @if (form.controls.amount.touched && form.controls.amount.invalid) {
+            <div class="text-danger small">Montant requis, entre 1 000 et 10 000 000.</div>
+          }
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="duration">Durée (en mois)</label>
+          <input id="duration" type="number" class="form-control" formControlName="durationMonths" placeholder="ex. 60">
+          @if (form.controls.durationMonths.touched && form.controls.durationMonths.invalid) {
+            <div class="text-danger small">Durée requise, entre 6 et 360 mois.</div>
+          }
+        </div>
+        <button class="btn btn-primary" type="submit">Continuer</button>
+      </form>
+    }
+    @case ('recap') {
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Récapitulatif</h5>
+          <p class="mb-1">Montant : <strong>{{ form.value.amount }}</strong></p>
+          <p>Durée : <strong>{{ form.value.durationMonths }} mois</strong></p>
+          <p class="text-muted small">Vérifiez ces informations: la demande sera enregistrée à la confirmation.</p>
+          <button class="btn btn-success me-2" (click)="confirm()" [disabled]="sending()">Confirmer la demande</button>
+          <button class="btn btn-outline-secondary" (click)="edit()" [disabled]="sending()">Modifier</button>
+        </div>
+      </div>
+    }
+    @case ('done') {
+      <div class="alert alert-success">
+        <h5 class="alert-heading">Demande enregistrée</h5>
+        <p class="mb-1">Votre référence : <strong>{{ created()?.reference }}</strong></p>
+        <p class="mb-0">Statut : En attente de traitement par un conseiller.</p>
+      </div>
+      <a class="btn btn-primary" routerLink="/credits/mine">Voir mes demandes</a>
+    }
+  }
+</div>
