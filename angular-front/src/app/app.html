@@ -8,6 +8,10 @@
         <li class="nav-item"><a class="nav-link" routerLink="/credits/new">Demander un crédit</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/credits/mine">Mes demandes</a></li>
       }
+      @if (auth.isAdvisor()) {
+        <li class="nav-item"><a class="nav-link" routerLink="/advisor/requests">Demandes</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/advisor/dashboard">Tableau de bord</a></li>
+      }
     </ul>
     <div class="d-flex align-items-center text-light">
       @if (auth.authenticated()) {

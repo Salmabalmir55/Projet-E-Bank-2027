@@ -1,0 +1,38 @@
+<div class="container py-4">
+  <h2 class="mb-3">Tableau de bord</h2>
+
+  <form class="row g-2 align-items-end mb-4" (ngSubmit)="load()">
+    <div class="col-auto">
+      <label class="form-label" for="from">Du</label>
+      <input id="from" type="date" class="form-control" name="from" [(ngModel)]="from">
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="to">Au (inclus)</label>
+      <input id="to" type="date" class="form-control" name="to" [(ngModel)]="to">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary me-2" type="submit">Filtrer</button>
+      <button class="btn btn-outline-secondary" type="button" (click)="reset()">Toute la période</button>
+    </div>
+  </form>
+
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+
+  @if (stats(); as s) {
+    <div class="row g-3">
+      <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+        <div class="display-6">{{ s.total }}</div><div class="text-muted">Demandes</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card text-center border-warning"><div class="card-body">
+        <div class="display-6">{{ s.pending }}</div><div class="text-muted">En attente</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card text-center border-success"><div class="card-body">
+        <div class="display-6">{{ s.accepted }}</div><div class="text-muted">Acceptées</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card text-center border-danger"><div class="card-body">
+        <div class="display-6">{{ s.refused }}</div><div class="text-muted">Refusées</div></div></div></div>
+    </div>
+    <div class="card mt-3"><div class="card-body">
+      Délai moyen entre le dépôt et la décision : <strong>{{ delay(s.averageDecisionDelayHours) }}</strong>
+    </div></div>
+  }
+</div>
