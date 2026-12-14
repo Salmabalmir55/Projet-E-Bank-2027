@@ -7,14 +7,16 @@ import net.balmir.creditservice.entities.CreditStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Representation d'une demande renvoyee par l'API. */
+/** Representation d'une demande renvoyee au client. */
 public record CreditRequestView(
         String reference,
         BigDecimal amount,
         int durationMonths,
         CreditStatus status,
         Channel channel,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant decidedAt,
+        String decisionReason) {
 
     public static CreditRequestView from(CreditRequest request) {
         return new CreditRequestView(
@@ -23,6 +25,8 @@ public record CreditRequestView(
                 request.getDurationMonths(),
                 request.getStatus(),
                 request.getChannel(),
-                request.getCreatedAt());
+                request.getCreatedAt(),
+                request.getDecidedAt(),
+                request.getDecisionReason());
     }
 }

@@ -5,6 +5,7 @@ import net.balmir.creditservice.entities.Channel;
 import net.balmir.creditservice.entities.CreditRequest;
 import net.balmir.creditservice.entities.CreditStatus;
 import net.balmir.creditservice.exceptions.AccessDeniedException;
+import net.balmir.creditservice.exceptions.AlreadyDecidedException;
 import net.balmir.creditservice.exceptions.CreditRequestNotFoundException;
 import net.balmir.creditservice.repository.CreditRequestRepository;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,35 @@ public class CreditRequestService {
             throw new AccessDeniedException("Cette demande ne vous appartient pas");
         }
         return request;
+    }
+
+    /** Liste des demandes pour le conseiller, eventuellement filtrees par statut. */
+    @Transactional(readOnly = true)
+    public List<CreditRequest> findAll(CreditStatus status) {
+        return status == null
+                ? repository.findAllByOrderByCreatedAtDesc()
+                : repository.findByStatusOrderByCreatedAtDesc(status);
+    }
+
+    /**
+     * Traite une demande en attente. La decision (ACCEPTED ou REFUSED) et son motif
+     * sont conserves; une demande deja traitee ne peut plus etre modifiee.
+     */
+    @Transactional
+    public CreditRequest decide(String reference, CreditStatus decision, String reason, String advisorId) {
+        if (decision != CreditStatus.ACCEPTED && decision != CreditStatus.REFUSED) {
+            throw new IllegalArgumentException("La decision doit etre ACCEPTED ou REFUSED");
+        }
+        CreditRequest request = repository.findByReference(reference)
+                .orElseThrow(() -> new CreditRequestNotFoundException(reference));
+        if (request.getStatus() != CreditStatus.PENDING) {
+            throw new AlreadyDecidedException(reference);
+        }
+        request.setStatus(decision);
+        request.setDecisionReason(reason);
+        request.setDecidedBy(advisorId);
+        request.setDecidedAt(Instant.now());
+        return repository.save(request);
     }
 
     private String newReference() {

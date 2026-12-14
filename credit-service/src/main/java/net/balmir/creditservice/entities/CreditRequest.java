@@ -39,4 +39,16 @@ public class CreditRequest {
 
     @Column(nullable = false)
     private Instant createdAt;
+
+    /** Renseignes quand le conseiller traite la demande; conserves ensuite. */
+    private Instant decidedAt;
+
+    @Column(length = 500)
+    private String decisionReason;
+
+    private String decidedBy;
+
+    /** Verrouillage optimiste: deux conseillers ne peuvent pas decider en meme temps. */
+    @Version
+    private Long version;
 }

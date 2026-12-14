@@ -1,6 +1,7 @@
 package net.balmir.creditservice.repository;
 
 import net.balmir.creditservice.entities.CreditRequest;
+import net.balmir.creditservice.entities.CreditStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -13,4 +14,8 @@ public interface CreditRequestRepository extends JpaRepository<CreditRequest, Lo
     boolean existsByReference(String reference);
 
     List<CreditRequest> findByCustomerIdOrderByCreatedAtDesc(String customerId);
+
+    List<CreditRequest> findAllByOrderByCreatedAtDesc();
+
+    List<CreditRequest> findByStatusOrderByCreatedAtDesc(CreditStatus status);
 }
