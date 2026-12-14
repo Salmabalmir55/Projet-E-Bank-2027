@@ -26,13 +26,16 @@ import java.util.Map;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, ServiceKeyFilter serviceKeyFilter) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
+                .addFilterBefore(serviceKeyFilter, org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/mcp/**").hasRole("BOT")
+                        .requestMatchers("/telegram/**").hasRole("CLIENT")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/credits").hasRole("CLIENT")
                         .requestMatchers("/credits/mine").hasRole("CLIENT")
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/credits").hasRole("ADVISOR")

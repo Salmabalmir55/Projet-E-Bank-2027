@@ -1,0 +1,36 @@
+<div class="container py-4" style="max-width: 640px">
+  <h2 class="mb-3">Compte Telegram</h2>
+  <p class="text-muted">
+    Liez votre compte Telegram à votre identité E-Bank pour déposer et suivre vos demandes de credit depuis le bot.
+  </p>
+
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+
+  @if (linked() === true) {
+    <div class="alert alert-success">Votre compte Telegram est lié. Envoyez <code>/credit</code> au bot pour déposer une demande.</div>
+    <button class="btn btn-outline-danger" (click)="unlink()">Délier mon compte Telegram</button>
+  } @else if (linked() === false) {
+    <div class="alert alert-secondary">Aucun compte Telegram n'est lié pour le moment.</div>
+  }
+
+  <div class="card mt-3">
+    <div class="card-body">
+      <h5 class="card-title">{{ linked() ? 'Lier un autre compte Telegram' : 'Lier mon compte Telegram' }}</h5>
+      <ol>
+        <li>Cliquez sur « Générer un code ».</li>
+        <li>Ouvrez le bot E-Bank sur Telegram.</li>
+        <li>Envoyez-lui : <code>/lier VOTRECODE</code></li>
+      </ol>
+      <button class="btn btn-primary" (click)="generate()">Générer un code</button>
+
+      @if (code(); as c) {
+        <div class="alert alert-info mt-3 mb-0">
+          Votre code : <strong class="fs-4 font-monospace">{{ c.code }}</strong><br>
+          <small>Valable jusqu'à {{ c.expiresAt | date: 'HH:mm' }}, usage unique.</small>
+        </div>
+      }
+    </div>
+  </div>
+</div>

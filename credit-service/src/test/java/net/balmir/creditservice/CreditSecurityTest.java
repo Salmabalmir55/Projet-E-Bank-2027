@@ -100,4 +100,27 @@ class CreditSecurityTest {
                         .with(token("conseiller1", "ADVISOR")))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void lEndpointMcpExigeLaCleDeServiceDuBot() throws Exception {
+        mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/mcp").header("X-Service-Key", "mauvaise-cle")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        // Un jeton Keycloak de client ne donne pas acces a /mcp: seule la cle de service du bot le permet.
+        mvc.perform(post("/mcp").with(token("sec-gus", "CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laLiaisonTelegramEstReserveeAuClientAuthentifie() throws Exception {
+        mvc.perform(post("/telegram/link-code")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/telegram/link-code").with(token("conseiller1", "ADVISOR"))).andExpect(status().isForbidden());
+        mvc.perform(post("/telegram/link-code").with(token("sec-hal", "CLIENT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").isString());
+        mvc.perform(get("/telegram/status").with(token("sec-hal", "CLIENT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.linked").value(false));
+    }
 }

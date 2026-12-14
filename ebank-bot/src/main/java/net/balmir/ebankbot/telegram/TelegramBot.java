@@ -3,6 +3,7 @@ package net.balmir.ebankbot.telegram;
 
 import jakarta.annotation.PostConstruct;
 import net.balmir.ebankbot.agents.EbankAIAgent;
+import net.balmir.ebankbot.credit.CreditDialog;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
@@ -33,9 +34,11 @@ public class TelegramBot extends TelegramLongPollingBot {
     @Value("${telegram.token}")
     private String telegramBotToken;
     private EbankAIAgent aiAgent;
+    private final CreditDialog creditDialog;
 
-    public TelegramBot(EbankAIAgent aiAgent) {
+    public TelegramBot(EbankAIAgent aiAgent, CreditDialog creditDialog) {
         this.aiAgent = aiAgent;
+        this.creditDialog = creditDialog;
     }
     @PostConstruct
     public void registerTelegramBot(){
@@ -74,6 +77,14 @@ public class TelegramBot extends TelegramLongPollingBot {
                             .mimeType(MimeTypeUtils.IMAGE_PNG)
                             .data(new UrlResource(fileUrl))
                             .build());
+                }
+            }
+            // Depot de credit et liaison de compte: dialogue deterministe, hors modele de langage.
+            if (messageText != null && mediaList.isEmpty()) {
+                var creditReply = creditDialog.handle(chatId, messageText);
+                if (creditReply.isPresent()) {
+                    sendTextMessage(chatId, creditReply.get());
+                    return;
                 }
             }
             String query = messageText!=null?messageText:caption;
