@@ -89,4 +89,15 @@ class CreditSecurityTest {
                 .andExpect(jsonPath("$.status").value("ACCEPTED"))
                 .andExpect(jsonPath("$.decidedBy").value("conseiller1"));
     }
+
+    @Test
+    void leTableauDeBordEstReserveAuConseiller() throws Exception {
+        mvc.perform(get("/credits/dashboard").with(token("sec-frank", "CLIENT"))).andExpect(status().isForbidden());
+        mvc.perform(get("/credits/dashboard")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/credits/dashboard").with(token("conseiller1", "ADVISOR")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").isNumber());
+        mvc.perform(get("/credits/dashboard?from=2030-02-01T00:00:00Z&to=2030-01-01T00:00:00Z")
+                        .with(token("conseiller1", "ADVISOR")))
+                .andExpect(status().isBadRequest());
+    }
 }

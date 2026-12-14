@@ -36,6 +36,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/credits").hasRole("CLIENT")
                         .requestMatchers("/credits/mine").hasRole("CLIENT")
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/credits").hasRole("ADVISOR")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/credits/dashboard").hasRole("ADVISOR")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/credits/*/decision").hasRole("ADVISOR")
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/credits/*").hasRole("CLIENT")
                         .anyRequest().denyAll())

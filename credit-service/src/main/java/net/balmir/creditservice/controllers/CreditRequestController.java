@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import net.balmir.creditservice.dto.AdvisorCreditView;
 import net.balmir.creditservice.dto.CreditRequestCreate;
 import net.balmir.creditservice.dto.CreditRequestView;
+import net.balmir.creditservice.dto.DashboardStats;
 import net.balmir.creditservice.dto.DecisionRequest;
 import net.balmir.creditservice.entities.Channel;
 import net.balmir.creditservice.entities.CreditStatus;
@@ -15,6 +16,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -67,5 +71,13 @@ public class CreditRequestController {
             @Valid @RequestBody DecisionRequest body) {
         return AdvisorCreditView.from(
                 service.decide(reference, body.decision(), body.reason(), jwt.getClaimAsString("preferred_username")));
+    }
+
+    /** Tableau de bord: compteurs par statut et delai moyen de decision, sur une periode optionnelle. */
+    @GetMapping("/dashboard")
+    public DashboardStats dashboard(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
+        return service.dashboard(from, to);
     }
 }

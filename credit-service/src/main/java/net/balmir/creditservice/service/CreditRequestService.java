@@ -1,6 +1,7 @@
 package net.balmir.creditservice.service;
 
 import lombok.RequiredArgsConstructor;
+import net.balmir.creditservice.dto.DashboardStats;
 import net.balmir.creditservice.entities.Channel;
 import net.balmir.creditservice.entities.CreditRequest;
 import net.balmir.creditservice.entities.CreditStatus;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -25,6 +27,10 @@ public class CreditRequestService {
 
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
+
+    /** Bornes ouvertes pour une periode non precisee. */
+    private static final Instant MIN_DATE = Instant.parse("1970-01-01T00:00:00Z");
+    private static final Instant MAX_DATE = Instant.parse("9999-12-31T00:00:00Z");
 
     private final CreditRequestRepository repository;
     private final SecureRandom random = new SecureRandom();
@@ -87,6 +93,28 @@ public class CreditRequestService {
         request.setDecidedBy(advisorId);
         request.setDecidedAt(Instant.now());
         return repository.save(request);
+    }
+
+    /**
+     * Statistiques sur les demandes deposees dans la periode [from, to[.
+     * Delai moyen = moyenne (date de decision - date de depot) des demandes traitees.
+     */
+    @Transactional(readOnly = true)
+    public DashboardStats dashboard(Instant from, Instant to) {
+        if (from != null && to != null && !from.isBefore(to)) {
+            throw new IllegalArgumentException("La date de debut doit preceder la date de fin");
+        }
+        List<CreditRequest> requests = repository.findCreatedBetween(
+                from != null ? from : MIN_DATE, to != null ? to : MAX_DATE);
+        long pending = requests.stream().filter(r -> r.getStatus() == CreditStatus.PENDING).count();
+        long accepted = requests.stream().filter(r -> r.getStatus() == CreditStatus.ACCEPTED).count();
+        long refused = requests.stream().filter(r -> r.getStatus() == CreditStatus.REFUSED).count();
+        Double averageHours = requests.stream()
+                .filter(r -> r.getDecidedAt() != null)
+                .mapToDouble(r -> Duration.between(r.getCreatedAt(), r.getDecidedAt()).toMillis() / 3_600_000.0)
+                .average()
+                .stream().boxed().findFirst().orElse(null);
+        return new DashboardStats(from, to, requests.size(), pending, accepted, refused, averageHours);
     }
 
     private String newReference() {
