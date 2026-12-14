@@ -7,6 +7,8 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 
 /**
  * Outils MCP du bot Telegram. L'identite n'est JAMAIS deduite de ce que dit l'utilisateur: elle est
@@ -61,6 +63,44 @@ public class CreditMcpTools {
             return ToolResult.ok("Demande enregistree.", r.getReference());
         } catch (IllegalArgumentException e) {
             return ToolResult.error(e.getMessage());
+        }
+    }
+
+    /** Vue d'une demande renvoyee au bot: aucune information sur un autre client ni sur le conseiller. */
+    public record RequestSummary(String reference, BigDecimal amount, int durationMonths, String status,
+                                 Instant createdAt, Instant decidedAt, String decisionReason) {
+        static RequestSummary from(CreditRequest r) {
+            return new RequestSummary(r.getReference(), r.getAmount(), r.getDurationMonths(), r.getStatus().name(),
+                    r.getCreatedAt(), r.getDecidedAt(), r.getDecisionReason());
+        }
+    }
+
+    public record RequestsResult(boolean ok, String message, List<RequestSummary> requests) {}
+
+    static final int MAX_LISTED = 10;
+
+    @McpTool(name = "myCreditRequests",
+            description = "Suivi: etat des demandes de credit du client lie a ce compte Telegram (statut, decision et motif). "
+                    + "Sans reference: les 10 plus recentes. Ne renvoie jamais les demandes d'un autre client.")
+    public RequestsResult myCreditRequests(
+            @McpToolParam(description = "Identifiant du chat Telegram") long telegramChatId,
+            @McpToolParam(description = "Reference d'une demande precise (facultatif)", required = false) String reference) {
+        try {
+            // requestsOf ne retourne que les demandes du client lie a ce chat: pas de fuite possible
+            // meme si la reference demandee appartient a quelqu'un d'autre (elle sera simplement introuvable).
+            List<CreditRequest> own = telegram.requestsOf(telegramChatId);
+            boolean specific = reference != null && !reference.isBlank();
+            List<RequestSummary> found = own.stream()
+                    .filter(r -> !specific || r.getReference().equalsIgnoreCase(reference.trim()))
+                    .limit(MAX_LISTED)
+                    .map(RequestSummary::from)
+                    .toList();
+            if (specific && found.isEmpty()) {
+                return new RequestsResult(false, "Aucune demande avec cette reference sur votre compte.", List.of());
+            }
+            return new RequestsResult(true, found.isEmpty() ? "Vous n'avez pas encore de demande." : "ok", found);
+        } catch (IllegalArgumentException e) {
+            return new RequestsResult(false, e.getMessage(), List.of());
         }
     }
 

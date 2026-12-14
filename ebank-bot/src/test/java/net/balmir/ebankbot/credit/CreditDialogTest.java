@@ -37,6 +37,19 @@ class CreditDialogTest {
             calls.add("cancel:" + chatId);
             return new Result(true, "ok", null);
         }
+        List<Summary> existing = new ArrayList<>();
+
+        public RequestsResult myRequests(long chatId, String reference) {
+            calls.add("track:" + chatId + ":" + reference);
+            if (!linked) return new RequestsResult(false, "Ce compte Telegram n'est pas lie a un client E-Bank", List.of());
+            List<Summary> found = existing.stream()
+                    .filter(r -> reference == null || r.reference().equalsIgnoreCase(reference)).toList();
+            if (reference != null && found.isEmpty()) {
+                return new RequestsResult(false, "Aucune demande avec cette reference sur votre compte.", List.of());
+            }
+            return new RequestsResult(true, found.isEmpty() ? "Vous n'avez pas encore de demande." : "ok", found);
+        }
+
         boolean created() { return calls.stream().anyMatch(c -> c.startsWith("confirm:")); }
     }
 
@@ -183,5 +196,47 @@ class CreditDialogTest {
         say(1, "oui");
 
         assertTrue(gateway.created(), "le dialogue etait toujours actif");
+    }
+
+    @Test
+    void leSuiviAfficheStatutEtMotifDeChaqueDemande() {
+        gateway.existing.add(new CreditMcpGateway.Summary("CR-20300101-AAAAAA", new BigDecimal("25000.00"), 60, "REFUSED",
+                "2030-01-01T10:00:00Z", "Revenus insuffisants"));
+        gateway.existing.add(new CreditMcpGateway.Summary("CR-20300102-BBBBBB", new BigDecimal("8000.00"), 12, "PENDING",
+                "2030-01-02T09:00:00Z", null));
+
+        String r = say(1, "/mes_demandes");
+
+        assertTrue(r.contains("CR-20300101-AAAAAA") && r.contains("25000 sur 60 mois") && r.contains("01/01/2030"));
+        assertTrue(r.contains("refusee") && r.contains("Motif : Revenus insuffisants"));
+        assertTrue(r.contains("CR-20300102-BBBBBB") && r.contains("en attente de traitement"));
+    }
+
+    @Test
+    void leSuiviPeutCibleUneReferenceEtRefuseUneReferenceInconnue() {
+        gateway.existing.add(new CreditMcpGateway.Summary("CR-20300101-AAAAAA", new BigDecimal("25000"), 60, "ACCEPTED",
+                "2030-01-01T10:00:00Z", "Dossier solide"));
+
+        assertTrue(say(1, "/suivi cr-20300101-aaaaaa").contains("acceptee"));
+        assertTrue(say(1, "/suivi CR-99999999-ZZZZZZ").contains("Aucune demande"));
+        assertTrue(gateway.calls.contains("track:1:cr-20300101-aaaaaa"));
+    }
+
+    @Test
+    void leSuiviSansDemandeOuSansLiaisonDonneLaBonneConsigne() {
+        assertTrue(say(1, "/mes_demandes").contains("/credit"));
+        gateway.linked = false;
+        assertTrue(say(2, "/mes_demandes").contains("/lier"));
+    }
+
+    @Test
+    void leSuiviNeCreeRienEtNInterrompPasUnDepotEnCours() {
+        say(1, "/credit"); say(1, "20000"); say(1, "24");
+
+        say(1, "/mes_demandes");
+        say(1, "oui");
+
+        assertTrue(gateway.created(), "le depot en cours doit pouvoir etre confirme apres une consultation");
+        assertEquals(1, gateway.calls.stream().filter(c -> c.startsWith("confirm:")).count());
     }
 }

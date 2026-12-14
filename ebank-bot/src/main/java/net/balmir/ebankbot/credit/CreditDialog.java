@@ -4,6 +4,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -63,6 +65,10 @@ public class CreditDialog {
         if (lower.startsWith("/lier") || lower.startsWith("/link")) {
             return Optional.of(link(chatId, text));
         }
+        if (lower.startsWith("/mes_demandes") || lower.startsWith("/suivi")) {
+            // Lecture seule: ne perturbe pas un depot en cours.
+            return Optional.of(track(chatId, text));
+        }
         if (lower.equals("/credit") || lower.equals("/demande")) {
             sessions.put(chatId, new Session(Step.ASK_AMOUNT, null, null, null, now));
             return Optional.of("Demande de credit. Quel montant souhaitez-vous emprunter ? (entre 1 000 et 10 000 000)");
@@ -82,6 +88,46 @@ public class CreditDialog {
             case ASK_DURATION -> askDuration(chatId, session, text, now);
             case CONFIRM -> confirm(chatId, session, lower, now);
         });
+    }
+
+    /** Suivi des demandes du client lie: /mes_demandes, ou /suivi CR-... pour une demande precise. */
+    private String track(long chatId, String text) {
+        String[] parts = text.split("\\s+");
+        String reference = parts.length > 1 ? parts[1] : null;
+        CreditMcpGateway.RequestsResult r = gateway.myRequests(chatId, reference);
+        if (!r.ok()) {
+            boolean notLinked = r.message() != null && r.message().contains("pas lie");
+            return r.message() + (notLinked ? "\n" + LINK_HELP : "");
+        }
+        if (r.requests().isEmpty()) return r.message() + " Deposez-en une avec /credit.";
+        StringBuilder out = new StringBuilder(reference == null ? "Vos demandes de credit :" : "Votre demande :");
+        for (CreditMcpGateway.Summary s : r.requests()) {
+            out.append("\n\n").append(s.reference()).append("\n- ")
+                    .append(s.amount().stripTrailingZeros().toPlainString()).append(" sur ").append(s.durationMonths()).append(" mois")
+                    .append(date(s.createdAt()))
+                    .append("\n- Statut : ").append(label(s.status()));
+            if (s.decisionReason() != null && !s.decisionReason().isBlank()) {
+                out.append("\n- Motif : ").append(s.decisionReason());
+            }
+        }
+        return out.toString();
+    }
+
+    private static String label(String status) {
+        return switch (status) {
+            case "ACCEPTED" -> "acceptee";
+            case "REFUSED" -> "refusee";
+            default -> "en attente de traitement";
+        };
+    }
+
+    private static String date(String isoInstant) {
+        try {
+            LocalDate d = java.time.Instant.parse(isoInstant).atZone(java.time.ZoneOffset.UTC).toLocalDate();
+            return " (deposee le " + String.format("%02d/%02d/%d", d.getDayOfMonth(), d.getMonthValue(), d.getYear()) + ")";
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private String link(long chatId, String text) {

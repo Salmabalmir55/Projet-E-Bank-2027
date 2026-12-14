@@ -7,6 +7,8 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -42,22 +44,45 @@ class McpCreditGateway implements CreditMcpGateway {
         return call("cancelCreditRequest", Map.of("telegramChatId", chatId));
     }
 
+    @Override
+    public RequestsResult myRequests(long chatId, String reference) {
+        Map<String, Object> args = new HashMap<>();
+        args.put("telegramChatId", chatId);
+        if (reference != null && !reference.isBlank()) args.put("reference", reference);
+        try {
+            JsonNode node = json.readTree(callText("myCreditRequests", args));
+            List<Summary> list = new ArrayList<>();
+            for (JsonNode r : node.path("requests")) {
+                list.add(new Summary(r.path("reference").asText(), new BigDecimal(r.path("amount").asText("0")),
+                        r.path("durationMonths").asInt(), r.path("status").asText(),
+                        r.path("createdAt").asText(""), r.path("decisionReason").isNull() ? null : r.path("decisionReason").asText(null)));
+            }
+            return new RequestsResult(node.path("ok").asBoolean(false), node.path("message").asText(""), list);
+        } catch (Exception e) {
+            return new RequestsResult(false, "Le service de credit est momentanement indisponible.", List.of());
+        }
+    }
+
     private Result call(String tool, Map<String, Object> arguments) {
         try {
-            McpSchema.CallToolResult result = client().callTool(new McpSchema.CallToolRequest(tool, arguments));
-            String text = result.content().stream()
-                    .filter(McpSchema.TextContent.class::isInstance)
-                    .map(c -> ((McpSchema.TextContent) c).text())
-                    .findFirst().orElse("");
-            if (Boolean.TRUE.equals(result.isError())) {
-                return new Result(false, "Le service de credit a refuse la requete.", null);
-            }
-            JsonNode node = json.readTree(text);
+            JsonNode node = json.readTree(callText(tool, arguments));
             return new Result(node.path("ok").asBoolean(false), node.path("message").asText(""),
                     node.path("data").isNull() ? null : node.path("data").asText(null));
         } catch (Exception e) {
             return new Result(false, "Le service de credit est momentanement indisponible.", null);
         }
+    }
+
+    /** Appelle l'outil et renvoie le texte JSON de sa reponse (exception si le serveur signale une erreur). */
+    private String callText(String tool, Map<String, Object> arguments) {
+        McpSchema.CallToolResult result = client().callTool(new McpSchema.CallToolRequest(tool, arguments));
+        if (Boolean.TRUE.equals(result.isError())) {
+            throw new IllegalStateException("Le service de credit a refuse la requete.");
+        }
+        return result.content().stream()
+                .filter(McpSchema.TextContent.class::isInstance)
+                .map(c -> ((McpSchema.TextContent) c).text())
+                .findFirst().orElseThrow(() -> new IllegalStateException("Reponse vide"));
     }
 
     /** Le client MCP qui expose les outils de credit (retrouve une fois puis memorise). */
