@@ -5,10 +5,12 @@ import net.balmir.creditservice.dto.DashboardStats;
 import net.balmir.creditservice.entities.Channel;
 import net.balmir.creditservice.entities.CreditRequest;
 import net.balmir.creditservice.entities.CreditStatus;
+import net.balmir.creditservice.events.CreditEvent;
 import net.balmir.creditservice.exceptions.AccessDeniedException;
 import net.balmir.creditservice.exceptions.AlreadyDecidedException;
 import net.balmir.creditservice.exceptions.CreditRequestNotFoundException;
 import net.balmir.creditservice.repository.CreditRequestRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,7 @@ public class CreditRequestService {
     private static final Instant MAX_DATE = Instant.parse("9999-12-31T00:00:00Z");
 
     private final CreditRequestRepository repository;
+    private final ApplicationEventPublisher events;
     private final SecureRandom random = new SecureRandom();
 
     /** Enregistre une demande: statut PENDING et reference unique. */
@@ -47,7 +50,9 @@ public class CreditRequestService {
                 .channel(channel)
                 .createdAt(Instant.now())
                 .build();
-        return repository.save(request);
+        CreditRequest saved = repository.save(request);
+        events.publishEvent(CreditEvent.created(saved)); // envoye sur Kafka apres le commit
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -92,7 +97,9 @@ public class CreditRequestService {
         request.setDecisionReason(reason);
         request.setDecidedBy(advisorId);
         request.setDecidedAt(Instant.now());
-        return repository.save(request);
+        CreditRequest saved = repository.save(request);
+        events.publishEvent(CreditEvent.decided(saved)); // envoye sur Kafka apres le commit
+        return saved;
     }
 
     /**
