@@ -196,3 +196,4 @@ Telegram personnels.
 - Le dialogue Telegram est une machine à états déterministe (pas le LLM) pour garantir
   la confirmation explicite ; l'échange réel avec l'API Telegram n'a pas pu être testé
   automatiquement.
+
