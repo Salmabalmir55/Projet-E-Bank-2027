@@ -34,3 +34,6 @@ build/
 
 ### Secrets locaux (cles API, tokens) ###
 **/application-secrets.properties
+
+### Node ###
+node_modules/
